@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصة الاختبارات - الطالب</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="container navbar-content">
+            <div class="nav-brand">
+                <i class="fa-solid fa-graduation-cap"></i> منصة الاختبارات
+            </div>
+            <div class="nav-user">
+                <div class="user-info">
+                    <div class="user-name" id="displayStudentName">الطالب</div>
+                    <div class="user-role">الصف الثالث الإعدادي</div>
+                </div>
+                <button class="logout-btn" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i> خروج</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container dashboard-content">
+        
+        <div class="exam-header">
+            <h1 id="examTitleDisplay">اختبار الرياضيات - الوحدة الأولى</h1>
+            <p style="color: var(--text-muted); margin-top: 0.5rem;">الرجاء الإجابة على جميع الأسئلة التالية بتركيز</p>
+        </div>
+
+        <div class="exam-info">
+            <div class="exam-info-item">
+                <span class="exam-info-label">عدد الأسئلة</span>
+                <span class="exam-info-value" id="questionsCount">0</span>
+            </div>
+            <div class="exam-info-item">
+                <span class="exam-info-label">إجمالي الدرجات</span>
+                <span class="exam-info-value" id="totalMarks">0</span>
+            </div>
+            <div class="exam-info-item">
+                <span class="exam-info-label">حالة الاختبار</span>
+                <span class="exam-info-value" style="color: var(--secondary);">قيد التنفيذ</span>
+            </div>
+        </div>
+
+        <form id="studentExamForm">
+            <div id="studentQuestionsContainer">
+                <!-- Mock Questions -->
+            </div>
+
+            <div class="text-center mt-4">
+                <button type="submit" class="btn btn-primary btn-block" style="max-width: 300px; margin: 0 auto;">تسليم الإجابات <i class="fa-solid fa-paper-plane mt-1"></i></button>
+            </div>
+        </form>
+
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="loader-overlay" id="loader">
+        <div class="spinner"></div>
+    </div>
+
+    <script src="assets/js/main.js"></script>
+    <script>
+        // Student specific initialization
+        document.addEventListener('DOMContentLoaded', () => {
+            // Check auth (mock)
+            const user = JSON.parse(sessionStorage.getItem('authUser'));
+            if (!user || user.role !== 'student') {
+                window.location.href = 'index.html';
+                return;
+            }
+            document.getElementById('displayStudentName').innerText = user.name;
+            
+            // Load mock exam
+            loadMockExam();
+        });
+    </script>
+</body>
+</html>

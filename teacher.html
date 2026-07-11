@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة تحكم المعلم</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="container navbar-content">
+            <div class="nav-brand">
+                <i class="fa-solid fa-chalkboard-user"></i> لوحة المعلم
+            </div>
+            <div class="nav-user">
+                <div class="user-info">
+                    <div class="user-name" id="displayTeacherName">أ. محمد أحمد</div>
+                    <div class="user-role">معلم الرياضيات</div>
+                </div>
+                <button class="logout-btn" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i> خروج</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container dashboard-content">
+        
+        <div class="page-title">
+            <span>إدارة الاختبارات والطلاب</span>
+            <button class="btn btn-primary" onclick="showExamCreator()"><i class="fa-solid fa-plus"></i> إنشاء اختبار جديد</button>
+        </div>
+
+        <!-- Students Table Section -->
+        <div class="card" id="studentsSection">
+            <div class="card-title">
+                <span>نتائج الطلاب الأخيرة</span>
+            </div>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>رقم الجلوس</th>
+                            <th>اسم الطالب</th>
+                            <th>الاختبار</th>
+                            <th>الدرجة</th>
+                            <th>الحالة</th>
+                        </tr>
+                    </thead>
+                    <tbody id="studentsTableBody">
+                        <!-- Mock Data -->
+                        <tr>
+                            <td>1001</td>
+                            <td>أحمد محمود</td>
+                            <td>رياضيات - الوحدة الأولى</td>
+                            <td>18/20</td>
+                            <td><span class="badge badge-success">ناجح</span></td>
+                        </tr>
+                        <tr>
+                            <td>1002</td>
+                            <td>سعيد علي</td>
+                            <td>رياضيات - الوحدة الأولى</td>
+                            <td>15/20</td>
+                            <td><span class="badge badge-success">ناجح</span></td>
+                        </tr>
+                        <tr>
+                            <td>1003</td>
+                            <td>عمر حسن</td>
+                            <td>رياضيات - الوحدة الأولى</td>
+                            <td>8/20</td>
+                            <td><span class="badge badge-warning">راسب</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Exam Creator Section (Hidden by default) -->
+        <div class="card" id="examCreatorSection" style="display: none;">
+            <div class="card-title">
+                <span>إنشاء اختبار جديد</span>
+                <button class="btn btn-outline" onclick="hideExamCreator()">إلغاء</button>
+            </div>
+            
+            <form id="createExamForm">
+                <div class="form-group">
+                    <label class="form-label">عنوان الاختبار</label>
+                    <input type="text" class="form-control" id="examTitle" placeholder="مثال: اختبار منتصف الفصل الدراسي" required>
+                </div>
+
+                <div id="questionsContainer">
+                    <!-- Questions will be added here dynamically -->
+                </div>
+
+                <div class="text-center mt-3 mb-3">
+                    <button type="button" class="btn btn-secondary" onclick="addQuestion()"><i class="fa-solid fa-plus"></i> إضافة سؤال</button>
+                </div>
+
+                <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 2rem 0;">
+
+                <button type="submit" class="btn btn-primary btn-block">حفظ ونشر الاختبار <i class="fa-solid fa-check mt-1"></i></button>
+            </form>
+        </div>
+
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="loader-overlay" id="loader">
+        <div class="spinner"></div>
+    </div>
+
+    <script src="assets/js/main.js"></script>
+    <script>
+        // Teacher specific initialization
+        document.addEventListener('DOMContentLoaded', () => {
+            // Check auth (mock)
+            const user = JSON.parse(sessionStorage.getItem('authUser'));
+            if (!user || user.role !== 'teacher') {
+                window.location.href = 'index.html';
+                return;
+            }
+            document.getElementById('displayTeacherName').innerText = user.name;
+            
+            // Add initial question
+            addQuestion();
+        });
+    </script>
+</body>
+</html>
