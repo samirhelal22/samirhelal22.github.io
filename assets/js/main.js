@@ -131,6 +131,8 @@ function loadTeacherDashboard() {
     });
 }
 
+let questionCounter = 0;
+
 function showExamCreator() {
     document.getElementById('studentsSection').style.display = 'none';
     document.getElementById('examCreatorSection').style.display = 'block';
@@ -139,6 +141,37 @@ function showExamCreator() {
 function hideExamCreator() {
     document.getElementById('examCreatorSection').style.display = 'none';
     document.getElementById('studentsSection').style.display = 'block';
+}
+
+function updateOptionsCount(id) {
+    const count = parseInt(document.getElementById(`q${id}_optionsCount`).value);
+    
+    // Show/Hide inputs
+    const wrapperC = document.getElementById(`q${id}_optC_wrapper`);
+    const wrapperD = document.getElementById(`q${id}_optD_wrapper`);
+    
+    if(wrapperC) wrapperC.style.display = count >= 3 ? 'block' : 'none';
+    if(wrapperD) wrapperD.style.display = count >= 4 ? 'block' : 'none';
+
+    // Update correct answer dropdown options
+    const correctSelect = document.getElementById(`q${id}_correct`);
+    if(!correctSelect) return;
+    
+    const currentValue = correctSelect.value;
+    
+    let optionsHtml = `
+        <option value="A">الخيار (A)</option>
+        <option value="B">الخيار (B)</option>
+    `;
+    if(count >= 3) optionsHtml += `<option value="C">الخيار (C)</option>`;
+    if(count >= 4) optionsHtml += `<option value="D">الخيار (D)</option>`;
+    
+    correctSelect.innerHTML = optionsHtml;
+    // Restore previous value if still valid
+    const validOptions = ['A','B','C','D'].slice(0, count);
+    if(validOptions.includes(currentValue)) {
+        correctSelect.value = currentValue;
+    }
 }
 
 function addQuestion() {
@@ -155,6 +188,14 @@ function addQuestion() {
             </div>
             
             <div class="options-grid">
+                <div class="form-group" style="grid-column: span 2;">
+                    <label class="form-label" style="color: var(--primary);">عدد الاختيارات المتاحة لهذا السؤال</label>
+                    <select class="form-control" id="q${questionCounter}_optionsCount" onchange="updateOptionsCount(${questionCounter})">
+                        <option value="2">2 (أ ، ب)</option>
+                        <option value="3">3 (أ ، ب ، ج)</option>
+                        <option value="4" selected>4 (أ ، ب ، ج ، د)</option>
+                    </select>
+                </div>
                 <div class="form-group">
                     <label class="form-label">الخيار (A)</label>
                     <input type="text" class="form-control" id="q${questionCounter}_optA" placeholder="الخيار الأول" required>
@@ -163,11 +204,11 @@ function addQuestion() {
                     <label class="form-label">الخيار (B)</label>
                     <input type="text" class="form-control" id="q${questionCounter}_optB" placeholder="الخيار الثاني" required>
                 </div>
-                <div class="form-group">
+                <div class="form-group" id="q${questionCounter}_optC_wrapper">
                     <label class="form-label">الخيار (C)</label>
                     <input type="text" class="form-control" id="q${questionCounter}_optC" placeholder="الخيار الثالث">
                 </div>
-                <div class="form-group">
+                <div class="form-group" id="q${questionCounter}_optD_wrapper">
                     <label class="form-label">الخيار (D)</label>
                     <input type="text" class="form-control" id="q${questionCounter}_optD" placeholder="الخيار الرابع">
                 </div>
@@ -216,14 +257,15 @@ document.getElementById('createExamForm')?.addEventListener('submit', async (e) 
 
     questionItems.forEach(item => {
         const id = item.id.replace('q', '');
+        const count = parseInt(document.getElementById(`q${id}_optionsCount`).value);
         questions.push({
             id: id,
             title: document.getElementById(`q${id}_title`).value,
             options: {
                 A: document.getElementById(`q${id}_optA`).value,
                 B: document.getElementById(`q${id}_optB`).value,
-                C: document.getElementById(`q${id}_optC`)?.value || "",
-                D: document.getElementById(`q${id}_optD`)?.value || ""
+                C: count >= 3 ? document.getElementById(`q${id}_optC`).value : null,
+                D: count >= 4 ? document.getElementById(`q${id}_optD`).value : null
             },
             correct: document.getElementById(`q${id}_correct`).value,
             points: parseInt(document.getElementById(`q${id}_points`).value)
