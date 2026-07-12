@@ -94,7 +94,42 @@ if (document.querySelector('.tabs-container')) {
 // -----------------------------------------------------------------------------
 // TEACHER DASHBOARD LOGIC
 // -----------------------------------------------------------------------------
-let questionCounter = 0;
+function loadTeacherDashboard() {
+    showLoader();
+    callGAS({ action: 'getResults' }).then(res => {
+        hideLoader();
+        const tbody = document.getElementById('studentsTableBody');
+        if (!tbody) return;
+        
+        if (res.success && res.results && res.results.length > 0) {
+            let html = '';
+            // Reverse to show latest first
+            res.results.reverse().forEach(r => {
+                const percentage = (r.score / r.total) * 100;
+                const status = percentage >= 50 ? '<span class="badge badge-success">ناجح</span>' : '<span class="badge badge-warning">راسب</span>';
+                
+                // Try to format date
+                let dateStr = r.date;
+                try {
+                    dateStr = new Date(r.date).toLocaleDateString('ar-EG');
+                } catch(e){}
+
+                html += `
+                    <tr>
+                        <td>${r.studentId}</td>
+                        <td>${r.studentName}</td>
+                        <td>${r.examId} <br><small style="color:var(--text-muted);">${dateStr}</small></td>
+                        <td dir="ltr">${r.score} / ${r.total}</td>
+                        <td>${status}</td>
+                    </tr>
+                `;
+            });
+            tbody.innerHTML = html;
+        } else {
+            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;">لا يوجد نتائج للطلاب حتى الآن.</td></tr>`;
+        }
+    });
+}
 
 function showExamCreator() {
     document.getElementById('studentsSection').style.display = 'none';
@@ -226,39 +261,49 @@ document.getElementById('createExamForm')?.addEventListener('submit', async (e) 
 // -----------------------------------------------------------------------------
 let currentExamData = null;
 
-function loadMockExam() {
+async function loadStudentDashboard() {
     const container = document.getElementById('studentQuestionsContainer');
     if (!container) return;
 
-    // TODO: In the future, fetch this from GAS via action: 'getExams'
-    currentExamData = [
-        {
-            id: 1, title: 'هذا مجرد اختبار تجريبي، سيتم ربط الأسئلة من المعلم لاحقاً.', options: { A: 'خيار 1', B: 'خيار 2', C: 'خيار 3', D: 'خيار 4' }, points: 10, correct: 'A'
-        }
-    ];
+    showLoader();
+    const res = await callGAS({ action: 'getExams' });
+    hideLoader();
 
-    document.getElementById('questionsCount').innerText = currentExamData.length;
-    document.getElementById('totalMarks').innerText = currentExamData.reduce((sum, q) => sum + q.points, 0);
+    if (res.success && res.exams && res.exams.length > 0) {
+        // Load the latest exam
+        const latestExam = res.exams[res.exams.length - 1];
+        currentExamData = latestExam.questions;
+        
+        document.getElementById('examTitleDisplay').innerText = latestExam.title;
+        document.getElementById('questionsCount').innerText = currentExamData.length;
+        document.getElementById('totalMarks').innerText = currentExamData.reduce((sum, q) => sum + q.points, 0);
 
-    let html = '';
-    currentExamData.forEach((q, index) => {
-        html += `
-            <div class="student-question">
-                <div class="student-question-title">${index + 1}. ${q.title} <span class="badge badge-warning" style="float:left;">${q.points} درجات</span></div>
-                
-                <label class="student-option">
-                    <input type="radio" name="ans_${q.id}" value="A" required> ${q.options.A}
-                </label>
-                <label class="student-option">
-                    <input type="radio" name="ans_${q.id}" value="B"> ${q.options.B}
-                </label>
-                ${q.options.C ? `<label class="student-option"><input type="radio" name="ans_${q.id}" value="C"> ${q.options.C}</label>` : ''}
-                ${q.options.D ? `<label class="student-option"><input type="radio" name="ans_${q.id}" value="D"> ${q.options.D}</label>` : ''}
-            </div>
-        `;
-    });
+        let html = '';
+        currentExamData.forEach((q, index) => {
+            html += `
+                <div class="student-question">
+                    <div class="student-question-title">${index + 1}. ${q.title} <span class="badge badge-warning" style="float:left;">${q.points} درجات</span></div>
+                    
+                    <label class="student-option">
+                        <input type="radio" name="ans_${q.id}" value="A" required> ${q.options.A}
+                    </label>
+                    <label class="student-option">
+                        <input type="radio" name="ans_${q.id}" value="B"> ${q.options.B}
+                    </label>
+                    ${q.options.C ? `<label class="student-option"><input type="radio" name="ans_${q.id}" value="C"> ${q.options.C}</label>` : ''}
+                    ${q.options.D ? `<label class="student-option"><input type="radio" name="ans_${q.id}" value="D"> ${q.options.D}</label>` : ''}
+                </div>
+            `;
+        });
 
-    container.innerHTML = html;
+        container.innerHTML = html;
+        
+        // Save current exam ID in global variable for submission
+        window.currentExamId = latestExam.id;
+    } else {
+        container.innerHTML = '<div class="text-center" style="padding: 2rem;">لا يوجد اختبارات متاحة حالياً.</div>';
+        document.getElementById('studentExamForm').querySelector('button[type="submit"]').style.display = 'none';
+    }
 }
 
 // Handle Student Exam Submit
@@ -288,7 +333,7 @@ document.getElementById('studentExamForm')?.addEventListener('submit', async (e)
         resultData: {
             studentId: user.username,
             studentName: user.name,
-            examId: "EXM_MOCK", // Hardcoded until we fetch real exams
+            examId: window.currentExamId || "EXM_UNKNOWN",
             score: score,
             total: total
         }

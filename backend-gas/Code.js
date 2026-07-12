@@ -42,13 +42,6 @@ function setupDatabase() {
 }
 
 function doGet(e) {
-  const action = e.parameter.action;
-  
-  if (action === 'getStudents') {
-    return ContentService.createTextOutput(JSON.stringify(getStudents()))
-      .setMimeType(ContentService.MimeType.JSON);
-  }
-  
   return ContentService.createTextOutput("System Online. Database is ready.").setMimeType(ContentService.MimeType.TEXT);
 }
 
@@ -67,6 +60,12 @@ function doPost(e) {
     }
     else if (action === 'saveStudentResult') {
       response = saveStudentResult(data.resultData);
+    }
+    else if (action === 'getExams') {
+      response = { success: true, exams: getExams() };
+    }
+    else if (action === 'getResults') {
+      response = { success: true, results: getResults() };
     }
   } catch (error) {
     response = { success: false, message: error.toString() };
@@ -96,17 +95,43 @@ function handleLogin(username, password, role) {
   return { success: false, message: "اسم المستخدم أو كلمة المرور غير صحيحة" };
 }
 
-function getStudents() {
+function getExams() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sheet = ss.getSheetByName('Students');
+  const sheet = ss.getSheetByName('Exams');
   if (!sheet) return [];
   
   const data = sheet.getDataRange().getValues();
-  let students = [];
+  let exams = [];
   for (let i = 1; i < data.length; i++) {
-    students.push({ username: data[i][0], name: data[i][2] });
+    exams.push({
+      id: data[i][0],
+      title: data[i][1],
+      questions: JSON.parse(data[i][2]),
+      teacher: data[i][3],
+      date: data[i][4]
+    });
   }
-  return students;
+  return exams;
+}
+
+function getResults() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName('Results');
+  if (!sheet) return [];
+  
+  const data = sheet.getDataRange().getValues();
+  let results = [];
+  for (let i = 1; i < data.length; i++) {
+    results.push({
+      studentId: data[i][0],
+      studentName: data[i][1],
+      examId: data[i][2],
+      score: data[i][3],
+      total: data[i][4],
+      date: data[i][5]
+    });
+  }
+  return results;
 }
 
 function saveExam(examData) {
